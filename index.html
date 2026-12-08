@@ -113,7 +113,7 @@
 
     <div class="captcha-card">
         <h2>Security Verification</h2>
-        <p style="font-size: 0.9rem; color: #666;">Enter the distorted characters below to continue.</p>
+        <p style="font-size: 0.9rem; color: #666;">Enter the characters below to continue.</p>
         
         <div class="canvas-wrapper">
             <canvas id="captchaCanvas" width="230" height="60"></canvas>
@@ -151,13 +151,6 @@
             window.addEventListener("touchstart", markHuman, { once: true });
             window.addEventListener("keydown", markHuman, { once: true });
 
-            function randomColor(min, max) {
-                const r = Math.floor(Math.random() * (max - min) + min);
-                const g = Math.floor(Math.random() * (max - min) + min);
-                const b = Math.floor(Math.random() * (max - min) + min);
-                return `rgb(${r},${g},${b})`;
-            }
-
             function generateCaptcha() {
                 // Exclude ambiguous characters (0, O, 1, l, I)
                 const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -166,57 +159,17 @@
                     expectedCode += chars.charAt(Math.floor(Math.random() * chars.length));
                 }
 
-                // Clear and fill background
+                // 1. Solid background color only
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = randomColor(230, 248);
+                ctx.fillStyle = "#eef2f5";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Draw random background interference lines
-                for (let i = 0; i < 7; i++) {
-                    ctx.strokeStyle = randomColor(130, 200);
-                    ctx.lineWidth = Math.random() * 1.5 + 0.8;
-                    ctx.beginPath();
-                    ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
-                    ctx.bezierCurveTo(
-                        Math.random() * canvas.width, Math.random() * canvas.height,
-                        Math.random() * canvas.width, Math.random() * canvas.height,
-                        Math.random() * canvas.width, Math.random() * canvas.height
-                    );
-                    ctx.stroke();
-                }
-
-                // Draw distorted, rotated characters
-                for (let i = 0; i < expectedCode.length; i++) {
-                    const char = expectedCode[i];
-                    const fontSize = Math.floor(Math.random() * 6) + 26;
-                    ctx.font = `bold ${fontSize}px Courier New, monospace`;
-                    ctx.fillStyle = randomColor(20, 95);
-                    ctx.textBaseline = "middle";
-
-                    const x = 22 + i * 32 + (Math.random() * 6 - 3);
-                    const y = canvas.height / 2 + (Math.random() * 10 - 5);
-                    const angle = (Math.random() * 0.5) - 0.25; // -14 to +14 degrees
-
-                    ctx.save();
-                    ctx.translate(x, y);
-                    ctx.rotate(angle);
-                    ctx.fillText(char, 0, 0);
-                    ctx.restore();
-                }
-
-                // Draw foreground noise dots to break OCR tools
-                for (let i = 0; i < 65; i++) {
-                    ctx.fillStyle = randomColor(80, 180);
-                    ctx.beginPath();
-                    ctx.arc(
-                        Math.random() * canvas.width,
-                        Math.random() * canvas.height,
-                        Math.random() * 1.5,
-                        0,
-                        Math.PI * 2
-                    );
-                    ctx.fill();
-                }
+                // 2. Clean, straight text only
+                ctx.font = "bold 28px Courier New, monospace";
+                ctx.fillStyle = "#2c3e50";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(expectedCode.split("").join(" "), canvas.width / 2, canvas.height / 2);
 
                 pageLoadTime = Date.now();
             }
@@ -241,27 +194,27 @@
                 const userInput = document.getElementById("captchaInput").value.trim();
                 const solveDuration = Date.now() - pageLoadTime;
 
-                // 1. Check Honeypot (bots auto-fill hidden inputs)
+                // Check Honeypot (bots auto-fill hidden inputs)
                 if (honeypot !== "") {
                     return triggerError("Automated submission blocked.");
                 }
 
-                // 2. Check Headless Browser / Automation flags
+                // Check Headless Browser / Automation flags
                 if (navigator.webdriver) {
                     return triggerError("Browser environment rejected.");
                 }
 
-                // 3. Check Solve Speed (< 1.5 seconds is inhuman) and Interaction
+                // Check Solve Speed (< 1.5 seconds is inhuman) and Interaction
                 if (solveDuration < 1500 || !humanInteracted) {
                     return triggerError("Submission too fast. Please interact naturally.");
                 }
 
-                // 4. Rate limit brute-force attempts
+                // Rate limit brute-force attempts
                 if (failedAttempts >= 5) {
                     return triggerError("Too many failed attempts. Refresh the page to reset.");
                 }
 
-                // 5. Case-sensitive Canvas check
+                // Case-sensitive Canvas check
                 if (userInput === expectedCode) {
                     const urlParams = new URLSearchParams(window.location.search);
                     const webToken = urlParams.get("web");

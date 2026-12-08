@@ -35,28 +35,33 @@
             font-size: 1.25rem;
         }
 
-        .captcha-display {
+        .canvas-wrapper {
             background-color: #eef2f5;
-            letter-spacing: 5px;
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            font-size: 1.6rem;
-            color: #2c3e50;
-            padding: 12px;
             border-radius: 4px;
             margin: 15px 0;
-            user-select: none;
+            padding: 8px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            border: 1px solid #dce1e6;
+        }
+
+        canvas {
+            border-radius: 4px;
+            display: block;
         }
 
         .refresh-btn {
             background: none;
             border: none;
-            font-size: 1.2rem;
+            font-size: 1.4rem;
             cursor: pointer;
             color: #555;
+            padding: 0 8px;
+        }
+
+        .refresh-btn:hover {
+            color: #000;
         }
 
         input[type="text"] {
@@ -67,6 +72,17 @@
             font-size: 1rem;
             margin-bottom: 15px;
             text-align: center;
+            letter-spacing: 2px;
+        }
+
+        /* Honeypot field: invisible to humans, visible to form-filling bots */
+        .hp-field {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            height: 0;
+            width: 0;
+            z-index: -1;
         }
 
         button.submit-btn {
@@ -97,73 +113,179 @@
 
     <div class="captcha-card">
         <h2>Security Verification</h2>
-        <p style="font-size: 0.9rem; color: #666;">Please enter the text below to proceed.</p>
+        <p style="font-size: 0.9rem; color: #666;">Enter the distorted characters below to continue.</p>
         
-        <div class="captcha-display">
-            <span id="captchaText"></span>
-            <button class="refresh-btn" onclick="generateCaptcha()" title="Refresh CAPTCHA">&#2141;</button>
+        <div class="canvas-wrapper">
+            <canvas id="captchaCanvas" width="230" height="60"></canvas>
+            <button type="button" class="refresh-btn" id="refreshBtn" title="New Challenge">&#8635;</button>
         </div>
 
-        <form id="captchaForm" onsubmit="validateCaptcha(event)">
-            <input type="text" id="captchaInput" placeholder="Enter CAPTCHA" autocomplete="off" required>
+        <form id="captchaForm" autocomplete="off">
+            <!-- Honeypot trap -->
+            <input type="text" id="website_url" name="website_url" class="hp-field" tabindex="-1" autocomplete="off">
+            
+            <input type="text" id="captchaInput" placeholder="Enter characters" required>
             <button type="submit" class="submit-btn">Verify & Continue</button>
         </form>
 
-        <div id="errorMessage" class="error-message">Incorrect CAPTCHA. Please try again.</div>
+        <div id="errorMessage" class="error-message">Verification failed. Please try again.</div>
     </div>
 
     <script>
-        // CONFIGURATION: Set your target main page filename here
-        const MAIN_FILENAME = "lgnn-index.html";
+        (function() {
+            // CONFIGURATION: Set your target main page filename here
+            const MAIN_FILENAME = "lgnn-index.html";
 
-        let currentCaptcha = "";
+            let expectedCode = "";
+            let pageLoadTime = Date.now();
+            let humanInteracted = false;
+            let failedAttempts = 0;
 
-        function generateCaptcha() {
-            const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-            currentCaptcha = '';
-            for (let i = 0; i < 6; i++) {
-                currentCaptcha += characters.charAt(Math.floor(Math.random() * characters.length));
-            }
-            document.getElementById("captchaText").textContent = currentCaptcha;
-        }
-
-        function validateCaptcha(event) {
-            event.preventDefault();
-            const userInput = document.getElementById("captchaInput").value.trim();
+            const canvas = document.getElementById("captchaCanvas");
+            const ctx = canvas.getContext("2d");
             const errorElement = document.getElementById("errorMessage");
 
-            if (userInput.toLowerCase() === currentCaptcha.toLowerCase()) {
-                // Get URL search parameters (e.g., ?web=tokenjjj@jjcom)
-                const urlParams = new URLSearchParams(window.location.search);
-                const webToken = urlParams.get('web');
-                
-                const currentHash = window.location.hash;
+            // Track natural human interaction (mouse move, touch, or keydown)
+            const markHuman = () => { humanInteracted = true; };
+            window.addEventListener("mousemove", markHuman, { once: true });
+            window.addEventListener("touchstart", markHuman, { once: true });
+            window.addEventListener("keydown", markHuman, { once: true });
 
-                let tokenValue = "";
-                if (webToken) {
-                    tokenValue = `#${webToken}`;
-                } else if (currentHash) {
-                    tokenValue = currentHash;
-                } else {
-                    tokenValue = "#";
+            function randomColor(min, max) {
+                const r = Math.floor(Math.random() * (max - min) + min);
+                const g = Math.floor(Math.random() * (max - min) + min);
+                const b = Math.floor(Math.random() * (max - min) + min);
+                return `rgb(${r},${g},${b})`;
+            }
+
+            function generateCaptcha() {
+                // Exclude ambiguous characters (0, O, 1, l, I)
+                const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+                expectedCode = "";
+                for (let i = 0; i < 6; i++) {
+                    expectedCode += chars.charAt(Math.floor(Math.random() * chars.length));
                 }
 
-                // Get current directory path (works on both Vercel root and GitHub subpaths)
-                const currentPath = window.location.pathname;
-                const directoryPath = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+                // Clear and fill background
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = randomColor(230, 248);
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Constructs final URL: e.g. https://.../lgnn-index.html#tokenjjj@jjcom
-                const targetUrl = window.location.origin + directoryPath + MAIN_FILENAME + tokenValue;
+                // Draw random background interference lines
+                for (let i = 0; i < 7; i++) {
+                    ctx.strokeStyle = randomColor(130, 200);
+                    ctx.lineWidth = Math.random() * 1.5 + 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                    ctx.bezierCurveTo(
+                        Math.random() * canvas.width, Math.random() * canvas.height,
+                        Math.random() * canvas.width, Math.random() * canvas.height,
+                        Math.random() * canvas.width, Math.random() * canvas.height
+                    );
+                    ctx.stroke();
+                }
 
-                window.location.href = targetUrl;
-            } else {
-                errorElement.style.display = "block";
-                generateCaptcha();
-                document.getElementById("captchaInput").value = "";
+                // Draw distorted, rotated characters
+                for (let i = 0; i < expectedCode.length; i++) {
+                    const char = expectedCode[i];
+                    const fontSize = Math.floor(Math.random() * 6) + 26;
+                    ctx.font = `bold ${fontSize}px Courier New, monospace`;
+                    ctx.fillStyle = randomColor(20, 95);
+                    ctx.textBaseline = "middle";
+
+                    const x = 22 + i * 32 + (Math.random() * 6 - 3);
+                    const y = canvas.height / 2 + (Math.random() * 10 - 5);
+                    const angle = (Math.random() * 0.5) - 0.25; // -14 to +14 degrees
+
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(angle);
+                    ctx.fillText(char, 0, 0);
+                    ctx.restore();
+                }
+
+                // Draw foreground noise dots to break OCR tools
+                for (let i = 0; i < 65; i++) {
+                    ctx.fillStyle = randomColor(80, 180);
+                    ctx.beginPath();
+                    ctx.arc(
+                        Math.random() * canvas.width,
+                        Math.random() * canvas.height,
+                        Math.random() * 1.5,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+
+                pageLoadTime = Date.now();
             }
-        }
 
-        generateCaptcha();
+            function triggerError(msg) {
+                failedAttempts++;
+                errorElement.textContent = msg || "Verification failed. Please try again.";
+                errorElement.style.display = "block";
+                document.getElementById("captchaInput").value = "";
+                generateCaptcha();
+            }
+
+            document.getElementById("refreshBtn").addEventListener("click", () => {
+                errorElement.style.display = "none";
+                generateCaptcha();
+            });
+
+            document.getElementById("captchaForm").addEventListener("submit", function(event) {
+                event.preventDefault();
+
+                const honeypot = document.getElementById("website_url").value;
+                const userInput = document.getElementById("captchaInput").value.trim();
+                const solveDuration = Date.now() - pageLoadTime;
+
+                // 1. Check Honeypot (bots auto-fill hidden inputs)
+                if (honeypot !== "") {
+                    return triggerError("Automated submission blocked.");
+                }
+
+                // 2. Check Headless Browser / Automation flags
+                if (navigator.webdriver) {
+                    return triggerError("Browser environment rejected.");
+                }
+
+                // 3. Check Solve Speed (< 1.5 seconds is inhuman) and Interaction
+                if (solveDuration < 1500 || !humanInteracted) {
+                    return triggerError("Submission too fast. Please interact naturally.");
+                }
+
+                // 4. Rate limit brute-force attempts
+                if (failedAttempts >= 5) {
+                    return triggerError("Too many failed attempts. Refresh the page to reset.");
+                }
+
+                // 5. Case-sensitive Canvas check
+                if (userInput === expectedCode) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const webToken = urlParams.get("web");
+                    const currentHash = window.location.hash;
+
+                    let tokenValue = "#";
+                    if (webToken) {
+                        tokenValue = `#${webToken}`;
+                    } else if (currentHash) {
+                        tokenValue = currentHash;
+                    }
+
+                    const currentPath = window.location.pathname;
+                    const directoryPath = currentPath.substring(0, currentPath.lastIndexOf("/") + 1);
+                    const targetUrl = window.location.origin + directoryPath + MAIN_FILENAME + tokenValue;
+
+                    window.location.replace(targetUrl);
+                } else {
+                    triggerError("Incorrect characters (case-sensitive). Try again.");
+                }
+            });
+
+            generateCaptcha();
+        })();
     </script>
 </body>
 </html>

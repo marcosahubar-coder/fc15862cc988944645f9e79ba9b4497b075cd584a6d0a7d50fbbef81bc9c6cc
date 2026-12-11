@@ -13,7 +13,7 @@
         }
 
         body {
-            background-color: #F48120;
+            background: #F48120;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -35,28 +35,26 @@
             margin: 0 0 12px;
             color: #252525;
             font-size: 19px;
-            font-weight: 600;
         }
 
-        .description {
+        p {
             font-size: 14px;
             color: #666;
             line-height: 1.5;
         }
 
-        .canvas-wrapper {
+        .code-wrapper {
             background: #f4f4f4;
-            border-radius: 4px;
-            margin: 18px 0;
-            padding: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 12px;
+            margin: 18px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
-        canvas {
-            display: block;
+        #challengeImage {
             max-width: 85%;
             height: auto;
         }
@@ -65,13 +63,8 @@
             background: none;
             border: none;
             font-size: 26px;
-            cursor: pointer;
             color: #666;
-            padding: 0 8px;
-        }
-
-        .refresh-btn:hover {
-            color: #F48120;
+            cursor: pointer;
         }
 
         #captchaInput {
@@ -81,14 +74,13 @@
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 15px;
-            margin-bottom: 18px;
             text-align: center;
             letter-spacing: 2px;
-            outline: none;
+            margin-bottom: 18px;
         }
 
         #captchaInput:focus {
-            border-color: #F48120;
+            outline: 2px solid #F48120;
         }
 
         .verify-row {
@@ -99,9 +91,9 @@
             background: #fafafa;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 14px;
-            color: #333;
             cursor: pointer;
+            color: #333;
+            font-size: 14px;
         }
 
         .verify-row input {
@@ -110,15 +102,6 @@
             margin: 0;
             accent-color: #218739;
             cursor: pointer;
-        }
-
-        .security-footer {
-            margin-top: 20px;
-            padding-top: 12px;
-            border-top: 1px solid #eee;
-            font-size: 11px;
-            color: #777;
-            text-align: center;
         }
 
         #statusMessage {
@@ -130,6 +113,15 @@
         #statusMessage.success {
             color: #218739;
         }
+
+        .security-footer {
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px solid #eee;
+            font-size: 11px;
+            color: #777;
+            text-align: center;
+        }
     </style>
 </head>
 
@@ -139,22 +131,20 @@
 
         <h2>Security Verification</h2>
 
-        <p class="description">
+        <p>
             Enter the security code below and tick
             the verification box to continue.
         </p>
 
-        <div class="canvas-wrapper">
+        <div class="code-wrapper">
 
-            <canvas id="captchaCanvas"
-                    width="230"
-                    height="60">
-            </canvas>
+            <img id="challengeImage"
+                 alt="Security verification challenge">
 
             <button type="button"
-                    class="refresh-btn"
                     id="refreshBtn"
-                    aria-label="Generate new code">
+                    class="refresh-btn"
+                    aria-label="Refresh security code">
                 &#8635;
             </button>
 
@@ -166,15 +156,16 @@
                    id="captchaInput"
                    placeholder="Enter security code"
                    maxlength="6"
-                   autocapitalize="off"
                    spellcheck="false"
+                   autocapitalize="off"
                    aria-label="Security code"
                    required>
 
             <label class="verify-row">
 
                 <input type="checkbox"
-                       id="humanCheck">
+                       id="humanCheck"
+                       disabled>
 
                 <span id="verifyLabel">
                     Verify I am human
@@ -196,159 +187,166 @@
     </main>
 
     <script>
-        (function () {
+        const MAIN_FILENAME = "welcome.html";
 
-            // Fixed destination on your website.
-            const MAIN_FILENAME = "lgnn-index.html";
+        const input =
+            document.getElementById("captchaInput");
 
-            let expectedCode = "";
+        const checkbox =
+            document.getElementById("humanCheck");
 
-            const canvas =
-                document.getElementById("captchaCanvas");
+        const label =
+            document.getElementById("verifyLabel");
 
-            const ctx = canvas.getContext("2d");
+        const status =
+            document.getElementById("statusMessage");
 
-            const input =
-                document.getElementById("captchaInput");
+        const refresh =
+            document.getElementById("refreshBtn");
 
-            const checkbox =
-                document.getElementById("humanCheck");
+        let verifying = false;
 
-            const label =
-                document.getElementById("verifyLabel");
+        async function loadChallenge() {
 
-            const status =
-                document.getElementById("statusMessage");
+            checkbox.checked = false;
+            checkbox.disabled = true;
+            input.value = "";
+            input.disabled = false;
 
-            function generateCaptcha() {
+            status.textContent = "";
+            status.className = "";
 
-                const chars =
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
-                    "abcdefghijklmnopqrstuvwxyz0123456789";
+            label.textContent = "Loading verification...";
 
-                const randomValues = new Uint32Array(6);
-                crypto.getRandomValues(randomValues);
+            try {
 
-                expectedCode = Array.from(
-                    randomValues,
-                    number => chars[number % chars.length]
-                ).join("");
-
-                ctx.clearRect(
-                    0, 0, canvas.width, canvas.height
+                const response = await fetch(
+                    "/api/captcha-challenge",
+                    {
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    }
                 );
 
-                ctx.fillStyle = "#f4f4f4";
+                if (!response.ok) {
+                    throw new Error("Challenge unavailable");
+                }
 
-                ctx.fillRect(
-                    0, 0, canvas.width, canvas.height
-                );
+                const image = await response.blob();
 
-                ctx.font = "bold 26px Courier New";
-                ctx.fillStyle = "#333333";
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
+                document.getElementById(
+                    "challengeImage"
+                ).src = URL.createObjectURL(image);
 
-                ctx.fillText(
-                    expectedCode.split("").join(" "),
-                    canvas.width / 2,
-                    canvas.height / 2
-                );
-
-                input.value = "";
-                input.disabled = false;
-                checkbox.checked = false;
                 checkbox.disabled = false;
 
                 label.textContent = "Verify I am human";
 
-                status.textContent = "";
-                status.className = "";
+            } catch (error) {
+
+                status.textContent =
+                    "Unable to load verification. Please retry.";
+
+                label.textContent = "Verification unavailable";
+            }
+        }
+
+        async function verifyCode() {
+
+            if (verifying || checkbox.disabled) return;
+
+            const code = input.value.trim();
+
+            if (code.length !== 6) {
+
+                checkbox.checked = false;
+
+                status.textContent =
+                    "Enter all six characters.";
+
+                input.focus();
+                return;
             }
 
-            function verifyCode() {
+            verifying = true;
+            checkbox.disabled = true;
+            refresh.disabled = true;
 
-                if (checkbox.disabled) return;
+            label.textContent = "Verifying...";
 
-                const userInput = input.value.trim();
+            try {
 
-                if (userInput.length !== 6) {
+                const response = await fetch(
+                    "/api/verify-captcha",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
 
-                    checkbox.checked = false;
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
 
-                    status.textContent =
-                        "Please enter all six characters.";
-
-                    input.focus();
-                    return;
-                }
-
-                if (userInput === expectedCode) {
-
-                    checkbox.checked = true;
-                    checkbox.disabled = true;
-                    input.disabled = true;
-
-                    document.getElementById(
-                        "refreshBtn"
-                    ).disabled = true;
-
-                    label.textContent =
-                        "Verified successfully";
-
-                    status.className = "success";
-
-                    status.textContent =
-                        "Verification complete. Continuing...";
-
-                    setTimeout(function () {
-
-                        window.location.replace(
-                            MAIN_FILENAME
-                        );
-
-                    }, 1000);
-
-                } else {
-
-                    generateCaptcha();
-
-                    status.textContent =
-                        "Incorrect code. Please try again.";
-
-                    input.focus();
-                }
-            }
-
-            checkbox.addEventListener(
-                "change",
-                function () {
-
-                    if (checkbox.checked) {
-                        verifyCode();
-                    }
-                }
-            );
-
-            document.getElementById("refreshBtn")
-                .addEventListener(
-                    "click",
-                    generateCaptcha
-                );
-
-            document.getElementById("captchaForm")
-                .addEventListener(
-                    "submit",
-                    function (event) {
-
-                        event.preventDefault();
-                        verifyCode();
+                        body: JSON.stringify({ code })
                     }
                 );
 
-            generateCaptcha();
+                const result = await response.json();
 
-        })();
+                if (!response.ok || !result.verified) {
+                    throw new Error("Verification failed");
+                }
+
+                checkbox.checked = true;
+                input.disabled = true;
+
+                label.textContent = "Verified successfully";
+
+                status.className = "success";
+
+                status.textContent =
+                    "Verification complete. Continuing...";
+
+                setTimeout(() => {
+
+                    window.location.replace(
+                        MAIN_FILENAME
+                    );
+
+                }, 1000);
+
+            } catch (error) {
+
+                await loadChallenge();
+
+                status.textContent =
+                    "Verification failed. Please try again.";
+
+                refresh.disabled = false;
+                input.focus();
+
+            } finally {
+
+                verifying = false;
+            }
+        }
+
+        checkbox.addEventListener("change", () => {
+
+            if (checkbox.checked) {
+                verifyCode();
+            }
+        });
+
+        refresh.addEventListener("click", loadChallenge);
+
+        document.getElementById("captchaForm")
+            .addEventListener("submit", event => {
+
+                event.preventDefault();
+                verifyCode();
+            });
+
+        loadChallenge();
     </script>
 
 </body>

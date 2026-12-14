@@ -1,6 +1,3 @@
-Here is your updated HTML with the CAPTCHA style changed to match the attached image—a light card/panel with a bordered white display box, warped/curved black text along a wave path with varied letter heights, a refresh icon and a speaker icon on the right, *"Type the word above"* prompt, rectangular input box, and a solid black *"Verify"* button—while keeping all of your existing settings, honeypot trap, timing/interaction checks, failed-attempt limit, green tick indicator, and redirect/token logic intact.
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,23 +10,25 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
-        body {
-            background-color: #fb9912;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+        html, body {
+            width: 100%;
             min-height: 100vh;
             margin: 0;
             padding: 16px;
+            background-color: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .captcha-card {
-            background: #f5f5f5;
+            background: #ffffff;
             padding: 28px 26px 24px;
-            border-radius: 3px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
             width: 100%;
-            max-width: 400px;
+            max-width: 390px;
             text-align: center;
         }
 
@@ -43,10 +42,11 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
 
         .canvas-wrapper {
             background-color: #ffffff;
-            border: 1px solid #d4d4d4;
+            border: 1px solid #d1d5db;
+            border-radius: 3px;
             padding: 6px;
             flex: 1;
-            max-width: 280px;
+            max-width: 276px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -71,7 +71,7 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
             border: none;
             padding: 4px;
             cursor: pointer;
-            color: #666666;
+            color: #4b5563;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -79,7 +79,7 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
         }
 
         .icon-btn:hover {
-            color: #111111;
+            color: #111827;
         }
 
         .icon-btn:active {
@@ -88,38 +88,39 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
 
         .prompt-label {
             display: block;
-            font-size: 1rem;
-            font-weight: 400;
-            color: #222222;
-            margin-bottom: 14px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #1f2937;
+            margin-bottom: 12px;
         }
 
         .input-row {
             position: relative;
             max-width: 260px;
-            margin: 0 auto 18px;
+            margin: 0 auto 16px;
         }
 
         input[type="text"].captcha-input {
             width: 100%;
-            height: 36px;
-            padding: 6px 32px 6px 10px;
+            height: 38px;
+            padding: 6px 34px 6px 10px;
             background-color: #ffffff;
-            border: 1px solid #c8c8c8;
-            border-radius: 0;
-            font-size: 1rem;
-            color: #111111;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            font-size: 0.95rem;
+            color: #111827;
             text-align: left;
             outline: none;
+            transition: border-color 0.15s ease;
         }
 
         input[type="text"].captcha-input:focus {
-            border-color: #333333;
+            border-color: #111827;
         }
 
         .tick-badge {
             position: absolute;
-            right: 9px;
+            right: 10px;
             top: 50%;
             transform: translateY(-50%);
             color: #16a34a;
@@ -144,25 +145,25 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
         }
 
         button.submit-btn {
-            min-width: 112px;
-            padding: 8px 22px;
-            background-color: #111111;
+            min-width: 116px;
+            padding: 9px 22px;
+            background-color: #111827;
             color: #ffffff;
             border: none;
-            border-radius: 0;
+            border-radius: 3px;
             font-size: 0.95rem;
             font-weight: 500;
             cursor: pointer;
-            transition: background 0.2s ease;
+            transition: background 0.15s ease;
         }
 
         button.submit-btn:hover {
-            background-color: #2b2b2b;
+            background-color: #27272a;
         }
 
         .error-message {
-            color: #d9534f;
-            font-size: 0.875rem;
+            color: #dc2626;
+            font-size: 0.85rem;
             margin-top: 12px;
             display: none;
         }
@@ -173,7 +174,7 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
     <div class="captcha-card">
         <div class="captcha-top-row">
             <div class="canvas-wrapper">
-                <canvas id="captchaCanvas" width="268" height="76"></canvas>
+                <canvas id="captchaCanvas" width="264" height="76"></canvas>
             </div>
 
             <div class="side-controls">
@@ -372,5 +373,3 @@ Here is your updated HTML with the CAPTCHA style changed to match the attached i
     </script>
 </body>
 </html>
-
-```

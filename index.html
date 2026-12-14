@@ -1,3 +1,6 @@
+Here is your updated HTML with the CAPTCHA style changed to match the attached image—a light card/panel with a bordered white display box, warped/curved black text along a wave path with varied letter heights, a refresh icon and a speaker icon on the right, *"Type the word above"* prompt, rectangular input box, and a solid black *"Verify"* button—while keeping all of your existing settings, honeypot trap, timing/interaction checks, failed-attempt limit, green tick indicator, and redirect/token logic intact.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,79 +18,115 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
+            padding: 16px;
         }
 
         .captcha-card {
-            background: #ffffff;
-            padding: 30px;
-            border-radius: 8px;
+            background: #f5f5f5;
+            padding: 28px 26px 24px;
+            border-radius: 3px;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
             width: 100%;
-            max-width: 360px;
+            max-width: 400px;
             text-align: center;
         }
 
-        h2 {
-            margin-top: 0;
-            color: #2c3e50;
-            font-size: 1.25rem;
+        .captcha-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 18px;
         }
 
         .canvas-wrapper {
-            background-color: #fb9912;
-            border-radius: 4px;
-            margin: 15px 0;
-            padding: 8px;
+            background-color: #ffffff;
+            border: 1px solid #d4d4d4;
+            padding: 6px;
+            flex: 1;
+            max-width: 280px;
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
-            border: 1px solid #d98209;
         }
 
         canvas {
-            border-radius: 4px;
             display: block;
+            width: 100%;
+            height: 76px;
         }
 
-        .refresh-btn {
+        .side-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .icon-btn {
             background: none;
             border: none;
-            font-size: 1.4rem;
+            padding: 4px;
             cursor: pointer;
-            color: #ffffff;
-            padding: 0 8px;
+            color: #666666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.15s ease, transform 0.15s ease;
         }
 
-        .refresh-btn:hover {
-            opacity: 0.85;
+        .icon-btn:hover {
+            color: #111111;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .prompt-label {
+            display: block;
+            font-size: 1rem;
+            font-weight: 400;
+            color: #222222;
+            margin-bottom: 14px;
         }
 
         .input-row {
             position: relative;
-            margin-bottom: 15px;
+            max-width: 260px;
+            margin: 0 auto 18px;
         }
 
-        input[type="text"] {
+        input[type="text"].captcha-input {
             width: 100%;
-            padding: 10px 38px 10px 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            height: 36px;
+            padding: 6px 32px 6px 10px;
+            background-color: #ffffff;
+            border: 1px solid #c8c8c8;
+            border-radius: 0;
             font-size: 1rem;
-            text-align: center;
-            letter-spacing: 2px;
+            color: #111111;
+            text-align: left;
+            outline: none;
+        }
+
+        input[type="text"].captcha-input:focus {
+            border-color: #333333;
         }
 
         .tick-badge {
             position: absolute;
-            right: 12px;
+            right: 9px;
             top: 50%;
             transform: translateY(-50%);
             color: #16a34a;
-            font-size: 1.25rem;
+            font-size: 1.15rem;
             font-weight: bold;
             display: none;
+            pointer-events: none;
         }
 
         .tick-badge.active {
@@ -105,26 +144,26 @@
         }
 
         button.submit-btn {
-            width: 100%;
-            padding: 10px;
-            background-color: #fb9912;
+            min-width: 112px;
+            padding: 8px 22px;
+            background-color: #111111;
             color: #ffffff;
             border: none;
-            border-radius: 4px;
-            font-size: 1rem;
-            font-weight: 600;
+            border-radius: 0;
+            font-size: 0.95rem;
+            font-weight: 500;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s ease;
         }
 
         button.submit-btn:hover {
-            background-color: #d98209;
+            background-color: #2b2b2b;
         }
 
         .error-message {
             color: #d9534f;
             font-size: 0.875rem;
-            margin-top: 10px;
+            margin-top: 12px;
             display: none;
         }
     </style>
@@ -132,24 +171,41 @@
 <body>
 
     <div class="captcha-card">
-        <h2>Security Verification</h2>
-        <p style="font-size: 0.9rem; color: #666;">Enter the code below to continue.</p>
+        <div class="captcha-top-row">
+            <div class="canvas-wrapper">
+                <canvas id="captchaCanvas" width="268" height="76"></canvas>
+            </div>
 
-        <div class="canvas-wrapper">
-            <canvas id="captchaCanvas" width="230" height="60"></canvas>
-            <button type="button" class="refresh-btn" id="refreshBtn" title="New Code">&#8635;</button>
+            <div class="side-controls">
+                <button type="button" class="icon-btn" id="refreshBtn" title="New Code" aria-label="New Code">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                        <path d="M16 16h5v5"/>
+                    </svg>
+                </button>
+
+                <button type="button" class="icon-btn" id="audioBtn" title="Pronounce Code" aria-label="Pronounce Code">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <form id="captchaForm" autocomplete="off">
             <!-- Honeypot trap -->
             <input type="text" id="website_url" name="website_url" class="hp-field" tabindex="-1" autocomplete="off">
 
+            <label for="captchaInput" class="prompt-label">Type the word above</label>
+
             <div class="input-row">
-                <input type="text" id="captchaInput" placeholder="Enter code" required>
+                <input type="text" id="captchaInput" class="captcha-input" required>
                 <span id="tickIcon" class="tick-badge" aria-label="Verified">&#10003;</span>
             </div>
 
-            <button type="submit" class="submit-btn">Verify &amp; Continue</button>
+            <button type="submit" class="submit-btn">Verify</button>
         </form>
 
         <div id="errorMessage" class="error-message">Verification failed. Please try again.</div>
@@ -185,21 +241,57 @@
                     expectedCode += chars.charAt(Math.floor(Math.random() * chars.length));
                 }
 
-                // Background color only (kumquat orange)
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = "#fb9912";
+                ctx.fillStyle = "#ffffff";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Clean code text only
-                ctx.font = "bold 26px Courier New, monospace";
-                ctx.fillStyle = "#ffffff";
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(expectedCode.split("").join(" "), canvas.width / 2, canvas.height / 2);
+                // Draw warped/curved black characters along a wave baseline
+                const len = expectedCode.length;
+                const leftPad = 24;
+                const rightPad = 24;
+                const usableWidth = canvas.width - leftPad - rightPad;
+                const step = len > 1 ? usableWidth / (len - 1) : 0;
+                const phase = Math.random() * Math.PI * 2;
+                const waveAmp = 7 + Math.random() * 4;
+
+                for (let i = 0; i < len; i++) {
+                    const ch = expectedCode.charAt(i);
+                    const x = len > 1 ? leftPad + i * step : canvas.width / 2;
+                    const waveOffset = Math.sin((i / Math.max(1, len - 1)) * Math.PI * 1.4 + phase) * waveAmp;
+                    const y = canvas.height * 0.58 + waveOffset;
+
+                    const fontSize = 28 + Math.floor(Math.random() * 12);
+                    const scaleX = 0.85 + Math.random() * 0.35;
+                    const scaleY = 0.9 + Math.random() * 0.35;
+                    const tilt = (Math.random() - 0.5) * 0.36;
+
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(tilt);
+                    ctx.scale(scaleX, scaleY);
+                    ctx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
+                    ctx.fillStyle = "#080808";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(ch, 0, 0);
+                    ctx.restore();
+                }
 
                 tickIcon.classList.remove("active");
                 pageLoadTime = Date.now();
             }
+
+            // Read code aloud when speaker button is clicked (if supported by browser)
+            document.getElementById("audioBtn").addEventListener("click", function() {
+                markHuman();
+                if ("speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                    const spokenText = expectedCode.split("").join(", ");
+                    const utterance = new SpeechSynthesisUtterance(spokenText);
+                    utterance.rate = 0.85;
+                    window.speechSynthesis.speak(utterance);
+                }
+            });
 
             // Show green tick as soon as the entered code matches
             inputElement.addEventListener("input", function() {
@@ -280,3 +372,5 @@
     </script>
 </body>
 </html>
+
+```
